@@ -29,8 +29,6 @@
 
 ##### Anaconda
 
-- 镜像源配置参考：https://mirrors4.tuna.tsinghua.edu.cn/help/anaconda/
-
 - 版本验证：`conda --verison`
 
 - 当前存在的虚拟环境：`conda env list`  或  `conda info --envs`
@@ -49,6 +47,9 @@
   ```shell
   # 不安装默认包
   conda create --name myenv python=3.12 --no-default-packages
+  
+  # 克隆：新名字 --clone 源环境名
+  conda create --name new_env --clone origin
   ```
 
 - 激活：`conda activate 虚拟环境名称`
@@ -66,7 +67,41 @@
   - 导出：`conda env export > environment.yml`
   - 导入：`conda env create -f environment.yml`
 
+- 下载镜像源配置
+
+  > 镜像源配置参考：https://mirrors4.tuna.tsinghua.edu.cn/help/anaconda/
+
+  ```shell
+  # 查看当前源列表
+  conda config --show channels
+  
+  # 查看全部配置、配置文件位置
+  conda config --show-sources
+  
+  # 开启显示包来源地址（推荐）
+  conda config --set show_channel_urls yes
+  
+  # 添加源（--add 会加到列表前面，优先搜索）
+  conda config --add channels 源地址
+  
+  # 删除某一条源
+  conda config --remove channels 源地址
+  
+  # 清空全部 channels 列表，恢复默认下载源
+  conda config --remove-key channels
+  
+  # 清除缓存索引（换源后一定要执行）
+  conda clean -i
+  
+  
+  conda config --add channels https://mirrors.tuna.tsinghua.edu.cn/anaconda/pkgs/main
+  conda config --add channels https://mirrors.tuna.tsinghua.edu.cn/anaconda/pkgs/r
+  conda config --add channels https://mirrors.tuna.tsinghua.edu.cn/anaconda/pkgs/msys2
+  conda clean -i
+  ```
+
 - conda包管理
+
   ```shell
   # 查看已安装的包
   conda list
