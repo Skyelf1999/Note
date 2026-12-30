@@ -27,7 +27,7 @@
 
   > 注意：每次进入工程都需要进行激活，尤其是在同时安装了Anaconda进行环境管理的条件下，很可能进入后默认是使用的Anaconda管理的虚拟环境
 
-##### Anaconda
+##### 依赖环境管理工具 Anaconda
 
 - 版本验证：`conda --verison`
 
@@ -131,10 +131,51 @@
     - 检查虚拟环境下的环境变量：``
     - 虚拟环境完整性有问题，强制重装pip：`conda install --force-reinstall pip`
 
+##### 依赖环境管理工具 uv
 
-##### PyCharm
+> https://uv.doczh.com/
 
-- 添加现有虚拟环境
+- powershell安装：`powershell -ExecutionPolicy ByPass -c {$env:UV_INSTALL_DIR = "D:\Tools\uv"; irm https://astral.sh/uv/install.ps1 | iex}`
+
+- 指定清华镜像源
+  ```cmd
+  setx UV_DEFAULT_INDEX "https://mirrors.tuna.tsinghua.edu.cn/simple"
+  ```
+  
+- 创建项目后的依赖配置文件 pyproject.toml
+  ```toml
+  [project]
+  name = "langchaintest-01"
+  version = "0.1.0"
+  description = "Add your description here"
+  readme = "README.md"
+  authors = [
+      { name = "Dsh", email = "skyelfxxx@126.com" }
+  ]
+  requires-python = ">=3.13"
+  dependencies = []
+  
+  #[project.scripts]
+  #langchaintest-01 = "langchaintest_01:main"
+  
+  #[build-system]
+  #requires = ["uv_build>=0.14.0,<0.15.0"]
+  #build-backend = "uv_build"
+  ```
+
+  - [project.scripts]：定义项目安装后的命令行入口，**若不需要可注释掉**
+
+  - [build-system]：Python项目打包运行设置，**若不需要可注释掉**
+
+    > 会在执行代码时，默认运行`__init__.py`
+
+- **恢复依赖环境**：在项目目录执行`uv sync`
+
+  > 在PyCharm中借助uv创建的项目，提交GitHub时不会上传虚拟环境【.venv】
+  >
+  > 在其他设备获取项目后，需要重新借助uv，根据`pyproject.toml` 和 `uv.lock`配置虚拟环境
+  >
+  > **在这一点上，比Anaconda方便**
 
 
 
