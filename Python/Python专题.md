@@ -142,7 +142,12 @@
   setx UV_DEFAULT_INDEX "https://mirrors.tuna.tsinghua.edu.cn/simple"
   ```
   
-- 创建项目后的依赖配置文件 pyproject.toml
+- 创建项目并使用uv管理依赖：**在PyCharm新建项目时，选择uv即可**
+  
+  > 使用的Python和依赖会安装在项目下的`.venv`中
+  
+- 依赖配置文件`pyproject.toml`
+  
   ```toml
   [project]
   name = "langchaintest-01"
@@ -162,13 +167,13 @@
   #requires = ["uv_build>=0.14.0,<0.15.0"]
   #build-backend = "uv_build"
   ```
-
+  
   - [project.scripts]：定义项目安装后的命令行入口，**若不需要可注释掉**
-
+  
   - [build-system]：Python项目打包运行设置，**若不需要可注释掉**
-
+  
     > 会在执行代码时，默认运行`__init__.py`
-
+  
 - **恢复依赖环境**：在项目目录执行`uv sync`
 
   > 在PyCharm中借助uv创建的项目，提交GitHub时不会上传虚拟环境【.venv】
