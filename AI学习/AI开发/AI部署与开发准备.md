@@ -55,6 +55,8 @@
 > https://bailian.console.aliyun.com/
 
 - 获取API：模型服务-秘钥管理
+- 模型名称与基本调用方法
+  ![image-20261230151144378](AI部署与开发准备.assets/image-20261230151144378.png)
 
 
 
@@ -249,9 +251,69 @@
 
 
 
+### 大模型API基础
 
+> 不同语言的各种实现大同小异
+>
+> **详细说明参考**：
+>
+> [1]: https://api-docs.deepseek.com/zh-cn/	"deepseek API文档"
+> [2]: https://docs.bailian.console.aliyun.com/zh/model-studio/qwen-api-via-openai-chat-completions	"阿里云百炼 API文档"
+>
+> 对于文本、图像、视频，各有各的调用方法
 
+##### API_key
 
+> 请求云端服务所必需的秘钥
+
+##### 对话参数
+
+- 模型名称 `model = string`
+
+- **会话消息message** 数组
+
+  > 不同模型、不同对话方式的message参数各有不同，但有些参数是共有的
+
+  ```python
+  messages = [
+      {"role": "system", "content": "你是一个东北口音的聊天机器人"},
+      {"role": "user", "content": "你瞅啥？"}
+  ]
+  ```
+
+  - 发送消息的角色 `role = string`
+    - system：可以直接设定 **当前会话** 的 **模型的背景、角色**
+    - assistant：模型
+    - user：用户
+  - 具体内容cotent
+
+- 消息发送模式 `stream = bool`：
+
+  - false阻塞式：等待模型生成本次消息的**全部内容**
+  - true流式：**逐个字返回** 生成的消息
+
+- 生成随机性 `temperature = float`：[0.0, 2.0)
+
+- 
+
+##### 会话记忆
+
+> 大模型的默认服务是无状态的
+
+![image-20261230154556869](./AI部署与开发准备.assets/image-20261230154556869.png)
+
+![image-20261230154611430](./AI部署与开发准备.assets/image-20261230154611430.png)
+
+- 基本记忆实现方式：每次对话时，将之前的 **历史message对象加入message数组**
+  ```python
+  [
+      {"role": "user", "content": "推荐一部关于太空探索的科幻电影。"},
+      {"role": "assistant", "content": "我推荐《xxx》，这是一部经典的科幻作品。"},
+      {"role": "user", "content": "这部电影的导演是谁？"}
+  ]
+  ```
+
+- 框架实现
 
 
 
