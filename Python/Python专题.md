@@ -139,15 +139,52 @@
 
 - 指定清华镜像源
   ```cmd
-  setx UV_DEFAULT_INDEX "https://mirrors.tuna.tsinghua.edu.cn/simple"
+  setx UV_DEFAULT_INDEX "https://pypi.tuna.tsinghua.edu.cn/simple"
   ```
   
 - 创建项目并使用uv管理依赖：**在PyCharm新建项目时，选择uv即可**
   
   > 使用的Python和依赖会安装在项目下的`.venv`中
   
-- 依赖配置文件`pyproject.toml`
+- 基本命令
+  ```cmd
+    clsauth       Manage authentication
+    run        Run a command or script
+    init       Create a new project
+    add        Add dependencies to the project
+    remove     Remove dependencies from the project
+    version    Read or update the project's version
+    sync       Update the project's environment
+    lock       Update the project's lockfile
+    export     Export the project's lockfile to an alternate format
+    tree       Display the project's dependency tree
+    format     Format Python code in the project
+    check      Run checks on the project
+    audit      Audit the project's dependencies
+    tool       Run and install commands provided by Python packages
+    python     Manage Python versions and installations
+    pip        Manage Python packages with a pip-compatible interface
+    venv       Create a virtual environment
+    build      Build Python packages into source distributions and wheels
+    publish    Upload distributions to an index
+    workspace  Inspect uv workspaces
+    cache      Manage uv's cache
+    self       Manage the uv executable
+    help       Display documentation for a command
+  ```
   
+  - 安装依赖：
+  
+    - 指定源：`uv add package名称 --default-index https://pypi.tuna.tsinghua.edu.cn/simple`
+  
+    - 优先使用原始源，但允许配置源补充：`uv add requests --index https://pypi.org/simple`
+  
+    - 使用pip：`uv pip install notebook`
+  
+      > 但之后需要将包手动添加到toml文件中进行管理
+  
+- 依赖配置文件`pyproject.toml`
+
   ```toml
   [project]
   name = "langchaintest-01"
@@ -167,13 +204,19 @@
   #requires = ["uv_build>=0.14.0,<0.15.0"]
   #build-backend = "uv_build"
   ```
-  
-  - [project.scripts]：定义项目安装后的命令行入口，**若不需要可注释掉**
-  
-  - [build-system]：Python项目打包运行设置，**若不需要可注释掉**
-  
+
+  - `[project.scripts]`：定义项目安装后的命令行入口，**若不需要可注释掉**
+
+  - `[build-system]`：Python项目打包运行设置，**若不需要可注释掉**uv
+
     > 会在执行代码时，默认运行`__init__.py`
-  
+    
+  - 限定支持的版本范围：`requires-python = ">=3.13, <3.15"`
+
+    > 若不修改限定，很可能在安装依赖时报错
+    >
+    > 例如：安装langchain，但是在 `python_full_version >= '3.15'` 这个分支里，它找不到可用的 `langchain` 版本或完整依赖组合
+
 - **恢复依赖环境**：在项目目录执行`uv sync`
 
   > 在PyCharm中借助uv创建的项目，提交GitHub时不会上传虚拟环境【.venv】
@@ -182,6 +225,28 @@
   >
   > **在这一点上，比Anaconda方便**
 
+##### Jupyter Notebook
+
+> ***轻量代码执行，快速测试***
+>
+> 1. 交互式分块执行代码
+> Jupyter 将代码分成多个“单元格”，**可以单独运行某一块，不必每次都跑完整个脚本**。执行后结果（数值、图表、图像）直接显示在单元格下方，方便逐步调试和探索。
+>
+> 2. 融合代码、文档与输出
+> **单元格可以是 Python 代码，也可以是 Markdown 文本**。你可以边写代码边用文字记录思路，最终形成一个可读性强的分析报告。PyCharm 支持在 `.ipynb` 文件中直接编辑和预览 Markdown。
+>
+> 3. 内置调试与变量查看
+> PyCharm 的 Jupyter 集成**支持对单个单元格启动调试**。同时，“Jupyter 变量”工具窗口会显示已执行单元格中的变量值，无需重新运行代码即可刷新查看。
+>
+> 4. 项目管理与格式转换
+> 在 PyCharm 项目中，`.ipynb` 文件像普通文件一样被管理。你可以将现有的 Python 文件转换为 Jupyter Notebook，也可以将 Notebook 导出为其他格式。
+
+- 安装：使用uv时`uv add notebook`
+- 使用
+  ![image-20261231103532392](./Python专题.assets/image-20261231103532392.png)
+  - 创建Jupyter文件
+  - 输入代码，执行
+
 
 
 ### 程序基础
@@ -189,7 +254,7 @@
 ##### 基本结构
 
 ```python
-def 函数(参数):
+def 函数(参数) -> 返回值类型:
     # 函数程序
     return 返回值   # 无返回值时，返回None
 
@@ -205,6 +270,8 @@ if __name__ == '__main__':
 def 函数名(参数名: 注解) -> 返回值注解:    函数体
 def greet(name: str, age: int = 18) -> str:    return f"{name} is {age} years old."
 ```
+
+##### 导入其他Python文件中的程序
 
 ##### lambda匿名函数
 
