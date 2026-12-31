@@ -227,84 +227,106 @@
 
 - 调用模型：`client.chat.completions.create -> ChatCompletion | Stream[ChatCompletionChunk]`
 
-	```python
-	'''
-		model：模型名
-		
-		messages:list
-	    	每条消息具有role、content两个字段
-	        role：system设定ai行为、上下文、规则，assistant代表ai回答，user为用户
-	        【可通过messages传递历史消息】
-	        【可通过system情景化ai】
-	        
-	    stream控制返回值是否是流式输出
-			True：返回Stream[ChatCompletionChunk]类型
-			False：返回ChatCompletion类型
-	'''
-	response = client.chat.completions.create(
-	    model="qwen-max",	# 可调用本地ollama管理的模型
-	    messages=[
-	        {"role": "system", "content": "You are a helpful assistant."},
-	        {"role": "user", "content": "你是谁？"},
-	    ],
-	    stream=True
-	)
-	```
+  ```python
+  '''
+  	model：模型名
+  	
+  	messages:list
+      	每条消息具有role、content两个字段
+          role：system设定ai行为、上下文、规则，assistant代表ai回答，user为用户
+          【可通过messages传递历史消息】
+          【可通过system情景化ai】
+          
+      stream控制返回值是否是流式输出
+  		True：返回Stream[ChatCompletionChunk]类型
+  		False：返回ChatCompletion类型
+  '''
+  response = client.chat.completions.create(
+      model="qwen-max",	# 可调用本地ollama管理的模型
+      messages=[
+          {"role": "system", "content": "You are a helpful assistant."},
+          {"role": "user", "content": "你是谁？"},
+      ],
+      stream=True，
+      temperature = 1.2
+  )
+  ```
 
 - 处理结果
 
 	- 对于流式输出Stream[ChatCompletionChunk]
 
-		```python
-		'''
-			end：每一段之间用什么分隔
-			flush：是否立刻刷新缓冲区
-		'''
-		for chunk in response:
-		    print(chunk.choices[0].delta.content, end="", flush=True)
-		```
-
+	  ```python
+	  '''
+	  	print参数
+	  	end：每一段之间用什么分隔
+	  	flush：是否立刻刷新缓冲区
+	  '''
+	  # 内容：流式输出每个返回对象的.choices[0].delta.content
+	  for chunk in response:
+	      print(chunk.choices[0].delta.content, end="", flush=True)
+	  ```
+	
 	- 对于普通返回ChatCompletion类型
 		<img src="./Python%E7%8E%AF%E5%A2%83AI%E5%BC%80%E5%8F%91.assets/image-20260211120309227-1798435916688-1.png" alt="image-20260211120309227" style="zoom: 67%;" />
 
+------
 
 
-### **langchain
+
+
+
+
+
+# Agent开发框架 Langchain
+
+### 简介
 
 <img src="./Python%E7%8E%AF%E5%A2%83AI%E5%BC%80%E5%8F%91.assets/image-20260213091547361-1798435916688-2.png" alt="image-20260213091547361" style="zoom:30%;" />
 
 <img src="./Python%E7%8E%AF%E5%A2%83AI%E5%BC%80%E5%8F%91.assets/image-20261229174219992.png" alt="image-20261229174219992" style="zoom:100%;" />
 
-##### 基础介绍
+##### 主要支持：简化Agent开发，自定义Agent的各个模块
 
-- 主要支持
+- 大预言模型LLM
+- 聊天模型：应用范畴的划分，专为对话功能优化的LLM
+- 文本嵌入模型：将文本转换为向量
 
-	- 大预言模型LLM
-	- 聊天模型：应用范畴的划分，专为对话功能优化的LLM
-	- 文本嵌入模型：将文本转换为向量
+##### 主要依赖
 
-- 开发工具
+```python
+# 基础包langchain，新版本中部分内容在langchain_classic中
+from langchain_classic.chains import ConversationChain
+from langchain_classic.memory import ConversationBufferMemory
 
-	```python
-	# 基础包langchain，新版本中部分内容在langchain_classic中
-	from langchain_classic.chains import ConversationChain
-	from langchain_classic.memory import ConversationBufferMemory
-	
-	# 社区支持包langchain_community，提供更多第三方模型的调用
-	from langchain_community.llms import Tongyi
-	
-	# ollama支持包，支持调用ollama管理的本地模型
-	import langchain-ollama
-	
-	# 其他：阿里云通义千问sdk【dashscope】，轻量向量数据库【chromadb】
-	```
+# 社区支持包langchain_community，提供更多第三方模型的调用
+from langchain_community.llms import Tongyi
+
+# ollama支持包，支持调用ollama管理的本地模型
+import langchain-ollama
+
+# 对各个模型的兼容SDK
+import langchain-deepseek
+import langchain-openai
+import langchian-anthropic
+```
 
 ##### 环境变量保存API
 
-- 在环境变量-用户变量中新建`DASHSCOPE_API_KEY`
-- 获取：`api_key = os.getenv("OPENAI_API_KEY")`
+- 在环境变量-用户变量中新建`API_KEY`
+- 获取：`api_key = os.getenv("API_KEY")`
 
-##### 简单对话model
+
+
+### 基础Agent功能
+
+> 文档：https://docs.langchain.com/oss/python/langchain/overview
+
+##### 工具定义
+
+> 输入、输出都是str的函数
+
+##### 创建Agent
 
 - 获取第三方模型
 
@@ -319,78 +341,117 @@
 - 获取本地Ollama管理的模型
 
 	```python
-	from langchain_ollama import OllamaLLM
-	modelOllama = OllamaLLM(model="deepseek-r1:1.5b")
-	```
+	from langchain.agents import create_agent
+	from langchain_ollama import ChatOllama
 	
-
-##### 支持记忆的model管理对象
-
-> 上述方式获得的模型 **不支持多次对话的记忆** ，需要额外配置来支持
-
-- 对话链管理ConversationChain
-
-	>  在调用`invoke`方法进行对话时，chain会进行额外的记忆相关工作：
-	>
-	>
-	> 1. 从内存记忆对象memory加载历史对话记忆
-	> 2. 将历史记忆与本次对话内容拼接成完整prompt
-	> 3. 将拼接的prompt传递给构造chain时传入的model
-	> 4. 将模型本次的回复也存入memory，供下一轮使用
-
-	  ```python
-	  from langchain_classic.chains import ConversationChain
-	  from langchain_classic.memory import ConversationBufferMemory
-	  
-	  # 获取模型对象
-	  api_key = os.getenv("OPENAI_API_KEY")
-	  modelOnline = Tongyi(model="qwen-max", api_key=api_key)
-	  
-	  # 创建内存记忆对象，初始化模型对话链
-	  memory = ConversationBufferMemory(return_messages=True)
-	  chain = ConversationChain(llm=modelOnline, memory=memory)
-	  ```
-	
-- **官方推荐的替代方案：`RunnableWithMessageHistory`**
-	
-	```python
-	from langchain_core.runnables.history import RunnableWithMessageHistory
-	from langchain_core.chat_history import InMemoryChatMessageHistory
-	
-	# 用于存储不同会话的历史
-	store = {}  
-	def get_session_history(session_id: str):
-	    if session_id not in store:
-	        store[session_id] = InMemoryChatMessageHistory()
-	    return store[session_id]
+	# 定义Agent工具方法（部分模型不支持）
+	def get_weather(city: str) -> str:
+	    """Get weather for a given city."""
+	    return f"It's always sunny in {city}!"
 	
 	
-	# 构造支持记忆的模型对象
-	chain = RunnableWithMessageHistory(
-		modelOnline,  # 你的 Tongyi 模型对象
-		get_session_history,
+	print("创建agent")
+	'''
+		1. 简单创建时，直接传入"ollama:本地模型名称"
+		2. 显示控制参数，使用 ChatOllama
+	'''
+	# model = "ollama:deepseek-r1:1.5b"
+	model = ChatOllama(
+	    model="deepseek-r1:1.5b",
+	    base_url="http://localhost:11434",
+	    temperature=0,
+	    # 可选：让支持 reasoning 的模型单独返回思考内容
+	    # reasoning=True,
 	)
 	
-	
-	
-	# 调用时通过 session_id 指定对话线程，可区分不同的对话
-	response = chain.invoke(
-		{"input": "你好，请介绍一下你自己。"},
-		config={"configurable": {"session_id": "test_1"}}
+	agent = create_agent(
+	    model=model,
+	    # 有些模型不支持tools
+	    # tools=[get_weather],
+	    system_prompt="你是我的问答助手",
 	)
 	```
+	
 
-##### 调用：进行对话
+##### 向Agent发送消息
 
-- 主要对话方法
+- **支持的 <u>input</u> 参数类型**
 
-  > 普通model对象和支持记忆的对象，对话方法相同
+  > 无论是阻塞式还是流式，都需要 `input` 这个参数，传递主要的对话内容
+  
+  - 基本格式：dict
+    ```python
+    input = {
+        # 消息列表
+        # 元素：{"role":"角色", "content":"内容"}
+        "messages": [
+            {"role": "user", "content": "你是谁"}
+        ]
+    }
+    ```
+    
+  - 身份`role`：system、assistant、user
 
-  - 一次性返回完整结果：`res:str = model.invoke()`
+- 阻塞式输出：`res:str = model.invoke()`
 
-    > 在完整返回前，会 **阻塞代码**
+  - 参数
+    ```python
+    def invoke(
+            self,
+            input: InputT | Command | None,
+            config: RunnableConfig | None = None,
+            *,
+            context: ContextT | None = None,
+            stream_mode: StreamMode = "values",
+            print_mode: StreamMode | Sequence[StreamMode] = (),
+            output_keys: str | Sequence[str] | None = None,
+            interrupt_before: All | Sequence[str] | None = None,
+            interrupt_after: All | Sequence[str] | None = None,
+            durability: Durability | None = None,
+            control: RunControl | None = None,
+            version: Literal["v1", "v2"] = "v1",
+            **kwargs: Any,
+        ) -> dict[str, Any] | Any:
+    ```
 
-  - 流式输出：`model.stream()`
+  - 示例
+    ```python
+    inputDict = {
+        # 消息列表
+        "messages": [
+            {"role": "user", "content": "你是谁"}
+        ]
+    }
+    result = agent.invoke( input=inputDict )
+    print(result["messages"][-1].content_blocks[-1]["text"])
+    # 您好！我是由中国的深度求索（DeepSeek）公司开发的智能助手DeepSeek-R1。如您有任何任何问题，我会尽我所能为您提供帮助。
+    ```
+
+- 流式输出：`model.stream()`
+
+  - 参数
+    ```python
+    def stream(
+            self,
+            input: InputT | Command | None,
+            config: RunnableConfig | None = None,
+            *,
+            context: ContextT | None = None,
+            stream_mode: StreamMode | Sequence[StreamMode] | None = None,
+            print_mode: StreamMode | Sequence[StreamMode] = (),
+            output_keys: str | Sequence[str] | None = None,
+            interrupt_before: All | Sequence[str] | None = None,
+            interrupt_after: All | Sequence[str] | None = None,
+            durability: Durability | None = None,
+            control: RunControl | None = None,
+            subgraphs: bool = False,
+            debug: bool | None = None,
+            version: Literal["v1", "v2"] = "v1",
+            **kwargs: Unpack[DeprecatedKwargs],
+        ) -> Iterator[dict[str, Any] | Any]
+    ```
+
+  - 示例
     ```python
     response = modelOllama.stream(input=input)
     
@@ -400,66 +461,8 @@
     # ||||您好|！|我是|由|中国的|深度|求|索|（|Deep|Seek|）|公司|开发|的|智能|助手|Deep|Seek|-R|1|。|有关|模型|和|产品的|详细|内容|请|参考|官方|文档|。||
     ```
 
-- **支持的 <u>input</u> 参数类型**
-
-  - 字符串-字典
-    ```python
-    # 初始化时指定了 input_messages_key
-    chain_with_history = RunnableWithMessageHistory(
-        model,
-        get_session_history,
-        input_messages_key="input",  		# 指定键名
-        history_messages_key="history",
-    )
     
-    # 调用时传入字符串
-    chain_with_history.invoke(
-        {"input": "你好"},  					# "input"为自定义的key，值是字符串
-        config={"configurable": {"session_id": "test_1"}}	# 对于RunnableWithMessageHistory，config参数为必需
-    )
-    ```
 
-  - 消息对象容器
-
-    > `from langchain_core.messages import HumanMessage, SystemMessage, AIMessage`
-    >
-    > 主要消息类
-    >
-    > - AIMessage：AI的输出消息，类似于openai库中的assistant角色
-    >
-    > - HumanMessage：用户消息
-    > - SystemMessage：用于指定模型具体所处的情形，类似于openai库中的system
-
-    ```python
-    # 初始化时省略 input_messages_key
-    chain = RunnableWithMessageHistory(
-        model,
-        get_session_history,
-    )
-    
-    
-    # 构造消息容器
-    messages = [
-        SystemMessage(content="你是一位猫娘，每次回复的句尾都要加上'喵~'的语气助词"),
-        HumanMessage(content="请问你能告诉我今天的天气吗？"),
-        AIMessage(content="今天是晴天喵~最适合晒太阳了喵~"),
-        HumanMessage(content="请介绍下你自己吧，顺便报告一下今天的日期")
-    ]
-    
-    
-    # 流式输出
-    response = chatOnline.stream(
-        input=messages,
-        config={"configurable": {"session_id": "cat"}}
-    )
-    for chunk in response:
-        print(chunk.content, end='', flush=True)
-    ```
-
-- 示例
-  ```python
-  
-  ```
 
 ------
 
@@ -467,11 +470,19 @@
 
 
 
+# Agent底层框架 LangGraph
+
+> 比LangChain更加底层的开发框架
+>
+> 实现的依赖关系：Deep Agents --> LangChain --> LangGraph
 
 
-# AI应用开发
 
-### 简易对话应用开发streamlit
+
+
+
+
+# 简易对话应用开发streamlit
 
 ##### 示例程序
 
