@@ -314,7 +314,7 @@ import langchian-anthropic
 ##### 环境变量保存API
 
 - 在环境变量-用户变量中新建`API_KEY`
-- 获取：`api_key = os.getenv("API_KEY")`
+- 
 
 
 
@@ -322,13 +322,35 @@ import langchian-anthropic
 
 > 文档：https://docs.langchain.com/oss/python/langchain/overview
 
-##### 创建Agent
+##### API_KEY
 
-- 获取第三方模型
+- 在环境变量-用户变量中新建`API_KEY`
+
+- 获取：
+
+  - 指定变量存储：`api_key = os.getenv("API_KEY")`
+
+  - 加载全部的环境变量
+    ```python
+    from dotenv import load_dotenv
+    
+    load_dotenv()
+    ```
+
+##### 获取模型
+
+- 手动创建第三方模型的对象：`model = ChatXXX(model="模型名")`
+
+  > 不同模型先要引入相应的依赖，并 **创建相应的Chat对象**
+  >
+  > 例如：`langchain-openai` `langchain-deepseek`
+  >
+  > 服务商与对应的依赖与安装、使用请参考： https://docs.langchain.com/oss/python/integrations/providers/overview
+  >
+  > 常见：deepseek、gpt、Claude
 
   ```python
   import os
-  from langchain.agents import create_agent
   from langchain_openai import ChatOpenAI
   
   '''
@@ -361,43 +383,92 @@ import langchian-anthropic
   )
   ```
 
+- **自动创建模型对象**：`model = init_chat_model(model="模型名")`
+
+  > 不必再事先确定模型具体需要用哪个类创建
+
+  - 对于langchain支持的模型，只需要传入模型名
+
+    >  由langchain **根据模型名称自动判断** 应该创建哪个Chat对象
+    >
+    > **自动推断仅限于langchain支持的模型**： https://docs.langchain.com/oss/python/integrations/providers/overview
+
+  - 对于不支持的模型，需要指定参数：`model_provider`、`api_key`、`base_url`
+
+    ```python
+    from langchain.chat_models import init_chat_model
+    
+    # 阿里云的千问不受langchain直接支持，但兼容OpenAI
+    model = init_chat_model(
+        model="qwen3.7-flash",
+        model_provider= "openai",
+        api_key=apiKey,
+        base_url = "https://llm-anaqnw3kicmcbsok.cn-beijing.maas.aliyuncs.com/compatible-mode/v1"
+    )
+    ```
+
+  - 其他可自定义的参数
+    ```python
+    chat model's `__init__` method. Common parameters include:
+    
+        - `temperature`: Model temperature for controlling randomness.
+        - `max_tokens`: Maximum number of output tokens.
+        - `timeout`: Maximum time (in seconds) to wait for a response.
+        - `max_retries`: Maximum number of retry attempts for failed requests.
+        - `base_url`: Custom API endpoint URL.
+        - `rate_limiter`: A
+            [`BaseRateLimiter`][langchain_core.rate_limiters.BaseRateLimiter]
+            instance to control request rate.
+    ```
+
+- 使用社区版本的Model类
+  ```python
+  # 以千问为例
+  from langchain_community.chat_models.tongyi import ChatTongyi
+  ```
+
 - 获取本地Ollama管理的模型
 
-	```python
-	from langchain.agents import create_agent
-	from langchain_ollama import ChatOllama
-	
-	# 定义Agent工具方法（部分模型不支持）
-	def get_weather(city: str) -> str:
-	    """Get weather for a given city."""
-	    return f"It's always sunny in {city}!"
-	
-	
-	print("创建agent")
-	'''
-		1. 简单创建时，直接传入"ollama:本地模型名称"
-		2. 显示控制参数，使用 ChatOllama
-	'''
-	# model = "ollama:deepseek-r1:1.5b"
-	model = ChatOllama(
-	    model="deepseek-r1:1.5b",
-	    base_url="http://localhost:11434",
-	    temperature=0,
-	    # 可选：让支持 reasoning 的模型单独返回思考内容
-	    # reasoning=True,
-	)
-	
-	agent = create_agent(
-	    model=model,
-	    # 有些模型不支持tools
-	    # tools=[get_weather],
-	    system_prompt="你是我的问答助手",
-	)
-	```
-	
-- 创建Agent：`agent = create_agent(model, tools)`
+  ```python
+  from langchain_ollama import ChatOllama
+  
+  # 定义Agent工具方法（部分模型不支持）
+  def get_weather(city: str) -> str:
+      """Get weather for a given city."""
+      return f"It's always sunny in {city}!"
+  
+  
+  print("创建agent")
+  '''
+  	1. 简单创建时，直接传入"ollama:本地模型名称"
+  	2. 显示控制参数，使用 ChatOllama
+  '''
+  # model = "ollama:deepseek-r1:1.5b"
+  model = ChatOllama(
+      model="deepseek-r1:1.5b",
+      base_url="http://localhost:11434",
+      temperature=0,
+      # 可选：让支持 reasoning 的模型单独返回思考内容
+      # reasoning=True,
+  )
+  ```
+
+##### 创建Agent
+
+- 创建Agent：`agent = create_agent(model, tools=[])`
+  ```python
+  from langchain.agents import create_agent
+  
+  agent = create_agent(
+      model=model,
+      # 有些模型不支持tools
+      # tools=[get_weather],
+      system_prompt="你是我的问答助手",
+  )
+  ```
 
   - 模型`model`：平台提供的模型 或 本地模型
+
   - 工具方法数组`tools`：成员为方法名，**并非所有模型都支持**
 
 
