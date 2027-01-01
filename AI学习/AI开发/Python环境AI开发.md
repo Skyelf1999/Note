@@ -322,21 +322,44 @@ import langchian-anthropic
 
 > 文档：https://docs.langchain.com/oss/python/langchain/overview
 
-##### 工具定义
-
-> 输入、输出都是str的函数
-
 ##### 创建Agent
 
 - 获取第三方模型
 
-	```python
-	from langchain_community.llms import Tongyi
-	
-	modelName = "qwen-max"  # plus,turbo,max
-	api_key = os.getenv("OPENAI_API_KEY")
-	modelOnline = Tongyi(model=modelName, api_key=api_key)
-	```
+  ```python
+  import os
+  from langchain.agents import create_agent
+  from langchain_openai import ChatOpenAI
+  
+  '''
+      使用【平台提供的模型服务】
+  '''
+  
+  # 定义Agent工具方法
+  def get_weather(city: str) -> str:
+      """
+      Get weather for a given city
+      :param city: 城市名称
+      :return: 天气信息
+      """
+      return f"{city}今天是超级太阳风暴"
+  
+  print("获取model")
+  apiKey = os.environ["DASHSCOPE_API_KEY"]
+  model = ChatOpenAI(
+      model="qwen3.7-flash",
+      api_key=apiKey,
+      base_url="与api_key匹配的业务空间url",
+      temperature=1.3,
+  )
+  
+  print("创建agent")
+  agent = create_agent(
+      model=model,
+      tools=[get_weather],
+      system_prompt="你是我的问答助手",
+  )
+  ```
 
 - 获取本地Ollama管理的模型
 
@@ -372,16 +395,22 @@ import langchian-anthropic
 	)
 	```
 	
+- 创建Agent：`agent = create_agent(model, tools)`
 
-##### 向Agent发送消息
+  - 模型`model`：平台提供的模型 或 本地模型
+  - 工具方法数组`tools`：成员为方法名，**并非所有模型都支持**
+
+
+##### Agent消息对话
 
 - **支持的 <u>input</u> 参数类型**
 
   > 无论是阻塞式还是流式，都需要 `input` 这个参数，传递主要的对话内容
-  
-  - 基本格式：dict
+
+  - **基本格式**：dict
+    
     ```python
-    input = {
+    inputDict = {
         # 消息列表
         # 元素：{"role":"角色", "content":"内容"}
         "messages": [
@@ -414,18 +443,102 @@ import langchian-anthropic
         ) -> dict[str, Any] | Any:
     ```
 
+  - 返回内容list：`result = agent.invoke( input=inputDict )["messages"]`
+    
   - 示例
-    ```python
-    inputDict = {
-        # 消息列表
-        "messages": [
-            {"role": "user", "content": "你是谁"}
-        ]
-    }
-    result = agent.invoke( input=inputDict )
-    print(result["messages"][-1].content_blocks[-1]["text"])
-    # 您好！我是由中国的深度求索（DeepSeek）公司开发的智能助手DeepSeek-R1。如您有任何任何问题，我会尽我所能为您提供帮助。
-    ```
+    
+    - 输出最后一条返回的消息：专注于具体的回复内容
+      ```python
+      inputDict = {
+          # 消息列表
+          "messages": [
+              {"role": "user", "content": "你是谁"}
+          ]
+      }
+      
+      result = agent.invoke( input=inputDict )
+      
+      # 查看最后一条回复的消息
+      last_message = result["messages"][-1]
+      print(result["messages"][-1].content_blocks[-1]["text"])
+      # 您好！我是由中国的深度求索（DeepSeek）公司开发的智能助手DeepSeek-R1。如您有任何任何问题，我会尽我所能为您提供帮助。
+      ```
+    
+    - 输出完整的返回内容：包含完整的信息
+      ```python
+      result = agent.invoke( input=inputDict )
+      
+      # 也可以查看全部的对话消息
+      for msg in result["messages"]:
+          print("\n---------------------------------------\n")
+          print(msg.model_dump_json(indent=2))
+          
+      '''
+      ---------------------------------------
+      
+      {
+        "content": "你的模型名称是什么？今天【北京】天气如何？",
+        "additional_kwargs": {},
+        "response_metadata": {},
+        "type": "human",
+        "name": null,
+        "id": "e966ea79-7ef9-41d3-a868-2f495462c252"
+      }
+      
+      ---------------------------------------
+      
+      {
+        "content": "我的名字是 **Qwen**。\n\n关于你关心的天气，工具显示今天的【北京】天气是：**超级太阳风暴**。",
+        "additional_kwargs": {
+          "refusal": null
+        },
+        "response_metadata": {
+          "token_usage": {
+            "completion_tokens": 332,
+            "prompt_tokens": 345,
+            "total_tokens": 677,
+            "completion_tokens_details": {
+              "accepted_prediction_tokens": null,
+              "audio_tokens": null,
+              "reasoning_tokens": 303,
+              "rejected_prediction_tokens": null,
+              "text_tokens": 332
+            },
+            "prompt_tokens_details": {
+              "audio_tokens": null,
+              "cache_write_tokens": null,
+              "cached_tokens": 0,
+              "image_tokens": null,
+              "text_tokens": 345
+            }
+          },
+          "model_provider": "openai",
+          "model_name": "qwen3.7-flash",
+          "system_fingerprint": null,
+          "id": "chatcmpl-beb4cf9e-3416-97fe-8c18-37310e018932",
+          "finish_reason": "stop",
+          "logprobs": null,
+          "normalized_finish_reason": "stop"
+        },
+        "type": "ai",
+        "name": null,
+        "id": "lc_run--01a2cf89-abee-766b-a448-184306160710-0",
+        "tool_calls": [],
+        "invalid_tool_calls": [],
+        "usage_metadata": {
+          "input_tokens": 345,
+          "output_tokens": 332,
+          "total_tokens": 677,
+          "input_token_details": {
+            "cache_read": 0
+          },
+          "output_token_details": {
+            "reasoning": 303
+          }
+        }
+      }'''
+      ```
+    
 
 - 流式输出：`model.stream()`
 
@@ -459,6 +572,216 @@ import langchian-anthropic
         print(chunk, end="|",flush=True)
     
     # ||||您好|！|我是|由|中国的|深度|求|索|（|Deep|Seek|）|公司|开发|的|智能|助手|Deep|Seek|-R|1|。|有关|模型|和|产品的|详细|内容|请|参考|官方|文档|。||
+    ```
+
+
+##### Agent工具定义与调用
+
+- 定义：本质为方法函数，在构建Agent时传给Agent
+
+  > **必须有描述**，Agent才能知道工具的作用和使用方法
+
+  ```python
+  '''
+  	输入输出都是str
+  '''
+  def get_weather(city: str) -> str:
+      """
+      Get weather for a given city
+      :param city: 城市名称
+      :return: 天气信息
+      """
+      return f"{city}今天是超级太阳风暴"
+  ```
+
+- Agent自动调用工具：
+
+  > Agent在生成对话结果时，会先调用工具
+
+  ```python
+  inputDict = {
+      # 消息列表
+      "messages": [
+          {"role": "user", "content": "你的模型名称是什么？今天【北京】天气如何？"}
+      ]
+  }
+  result = agent.invoke( input=inputDict )
+  
+  # 输出详细的对话生成信息，以查看工具调用
+  for msg in result["messages"]:
+      print("\n---------------------------------------\n")
+      print(msg.model_dump_json(indent=2))
+      
+  '''
+  ---------------------------------------
+  
+  {
+    "content": "你的模型名称是什么？今天【北京】天气如何？",
+    "additional_kwargs": {},
+    "response_metadata": {},
+    "type": "human",
+    "name": null,
+    "id": "474cca15-3536-4573-bc39-6c3abc05ad89"
+  }
+  
+  ---------------------------------------
+  
+  {
+    "content": "",
+    "additional_kwargs": {
+      "refusal": null
+    },
+    "response_metadata": {
+      "token_usage": {
+        "completion_tokens": 609,
+        "prompt_tokens": 299,
+        "total_tokens": 908,
+        "completion_tokens_details": {
+          "accepted_prediction_tokens": null,
+          "audio_tokens": null,
+          "reasoning_tokens": 581,
+          "rejected_prediction_tokens": null,
+          "text_tokens": 609
+        },
+        "prompt_tokens_details": {
+          "audio_tokens": null,
+          "cache_write_tokens": null,
+          "cached_tokens": 0,
+          "image_tokens": null,
+          "text_tokens": 299
+        }
+      },
+      "model_provider": "openai",
+      "model_name": "qwen3.7-flash",
+      "system_fingerprint": null,
+      "id": "chatcmpl-76625aa3-3534-9874-8484-965ae53a59fb",
+      "finish_reason": "tool_calls",
+      "logprobs": null,
+      "normalized_finish_reason": "tool_call"
+    },
+    "type": "ai",
+    "name": null,
+    "id": "lc_run--01a2cfe3-8dfb-7799-994e-3f8023671f83-0",
+    "tool_calls": [
+      {
+        "name": "get_weather",
+        "args": {
+          "city": "北京"
+        },
+        "id": "call_87d4d2810f4140f3a287533f",
+        "type": "tool_call"
+      }
+    ],
+    "invalid_tool_calls": [],
+    "usage_metadata": {
+      "input_tokens": 299,
+      "output_tokens": 609,
+      "total_tokens": 908,
+      "input_token_details": {
+        "cache_read": 0
+      },
+      "output_token_details": {
+        "reasoning": 581
+      }
+    }
+  }
+  
+  ---------------------------------------
+  
+  {
+    "content": "北京今天是超级太阳风暴",
+    "additional_kwargs": {},
+    "response_metadata": {},
+    "type": "tool",
+    "name": "get_weather",
+    "id": "lc_1eb98c0d-c68e-450f-b35e-167943a86aa4",
+    "tool_call_id": "call_87d4d2810f4140f3a287533f",
+    "artifact": null,
+    "status": "success"
+  }
+  
+  ---------------------------------------
+  
+  {
+    "content": "我是阿里云通义实验室研发的超大规模多模态模型——通义千问（Qwen）。\n\n关于您询问的北京天气，查询结果显示，北京今天的情况是“超级太阳风暴”。请您出门注意安全，做好相应的防护措施。",
+    "additional_kwargs": {
+      "refusal": null
+    },
+    "response_metadata": {
+      "token_usage": {
+        "completion_tokens": 408,
+        "prompt_tokens": 347,
+        "total_tokens": 755,
+        "completion_tokens_details": {
+          "accepted_prediction_tokens": null,
+          "audio_tokens": null,
+          "reasoning_tokens": 356,
+          "rejected_prediction_tokens": null,
+          "text_tokens": 408
+        },
+        "prompt_tokens_details": {
+          "audio_tokens": null,
+          "cache_write_tokens": null,
+          "cached_tokens": 0,
+          "image_tokens": null,
+          "text_tokens": 347
+        }
+      },
+      "model_provider": "openai",
+      "model_name": "qwen3.7-flash",
+      "system_fingerprint": null,
+      "id": "chatcmpl-1e170a91-c40d-9107-88c2-1d354f79fdf1",
+      "finish_reason": "stop",
+      "logprobs": null,
+      "normalized_finish_reason": "stop"
+    },
+    "type": "ai",
+    "name": null,
+    "id": "lc_run--01a2cfe3-af20-7618-ae3c-ba3e672375bb-0",
+    "tool_calls": [],
+    "invalid_tool_calls": [],
+    "usage_metadata": {
+      "input_tokens": 347,
+      "output_tokens": 408,
+      "total_tokens": 755,
+      "input_token_details": {
+        "cache_read": 0
+      },
+      "output_token_details": {
+        "reasoning": 356
+      }
+    }
+  }
+  '''
+  ```
+
+  - 调用工具：返回内容中的`tool_calls`
+    ```python
+    "tool_calls": [
+        {
+          "name": "get_weather",	# 工具名
+          "args": {					# 传入参数
+            "city": "北京"
+          },
+          "id": "call_87d4d2810f4140f3a287533f",
+          "type": "tool_call"
+        }
+      ]
+    ```
+
+  - 工具的返回结果
+    ```python
+    {
+      "content": "北京今天是超级太阳风暴",
+      "additional_kwargs": {},
+      "response_metadata": {},
+      "type": "tool",
+      "name": "get_weather",
+      "id": "lc_1eb98c0d-c68e-450f-b35e-167943a86aa4",
+      "tool_call_id": "call_87d4d2810f4140f3a287533f",
+      "artifact": null,
+      "status": "success"
+    }
     ```
 
     
